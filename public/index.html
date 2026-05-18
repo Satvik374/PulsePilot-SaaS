@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulsePilot SaaS</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>PulsePilot</h1>
+    <p>Plan social content. Track execution. Ship consistently.</p>
+  </header>
+
+  <main>
+    <section id="authSection" class="card">
+      <h2>Login / Signup</h2>
+      <input id="name" placeholder="Name (for signup)" />
+      <input id="email" type="email" placeholder="Email" />
+      <input id="password" type="password" placeholder="Password" />
+      <div class="row">
+        <button id="signupBtn">Sign Up</button>
+        <button id="loginBtn">Login</button>
+      </div>
+      <p id="authMsg" class="msg"></p>
+    </section>
+
+    <section id="appSection" class="hidden">
+      <div class="grid">
+        <div class="card">
+          <h2>Create Content Task</h2>
+          <input id="title" placeholder="Post title" />
+          <input id="platform" placeholder="Platform (Instagram, X, LinkedIn...)" />
+          <input id="scheduleDate" type="datetime-local" />
+          <select id="status">
+            <option>Draft</option>
+            <option>Scheduled</option>
+            <option>Published</option>
+          </select>
+          <button id="addBtn">Add Task</button>
+        </div>
+
+        <div class="card">
+          <h2>Analytics</h2>
+          <div id="analytics" class="analytics"></div>
+        </div>
+      </div>
+
+      <section class="card">
+        <h2>Your Content Queue</h2>
+        <table>
+          <thead>
+            <tr><th>Title</th><th>Platform</th><th>Schedule</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="postsTable"></tbody>
+        </table>
+      </section>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
