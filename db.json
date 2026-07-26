@@ -1,0 +1,12 @@
+{
+  "users": [
+    {
+      "id": "foQsu2snulTlhRF7qQVGQ",
+      "name": "Satvik Singh",
+      "email": "satvik.gamerz309@gmail.com",
+      "passwordHash": "$2a$10$w0w1wIQ6R4i6pZf3GH1SvO/yj/1DP41G3G.Y4YBnymMzNR5sUqdJ.",
+      "createdAt": "2026-05-18T08:45:00.838Z"
+    }
+  ],
+  "posts": []
+}
