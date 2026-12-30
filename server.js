@@ -7,13 +7,16 @@ const { Low } = require('lowdb');
 const { JSONFile } = require('lowdb/node');
 const { nanoid } = require('nanoid');
 const path = require('path');
+const { resolveJwtSecret, corsOrigins, validateCredentials, validatePostFields, rateLimit } = require('./lib/security');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
+const JWT_SECRET = resolveJwtSecret(); // fail closed: no known/short default
 
-app.use(cors());
-app.use(express.json());
+const origins = corsOrigins();
+if (origins.length) app.use(cors({ origin: origins }));
+app.use(express.json({ limit: '100kb' }));
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20 });
 app.use(express.static(path.join(__dirname, 'public')));
 
 const adapter = new JSONFile(path.join(__dirname, 'db.json'));
@@ -25,21 +28,25 @@ async function initDB() {
   await db.write();
 }
 
+const DUMMY_HASH = bcrypt.hashSync('pulsepilot-dummy-password', 10);
+
 function auth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Unauthorized' });
   try {
-    req.user = jwt.verify(token, JWT_SECRET);
+    req.user = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     next();
   } catch {
     res.status(401).json({ error: 'Invalid token' });
   }
 }
 
-app.post('/api/auth/signup', async (req, res) => {
-  const { name, email, password } = req.body;
-  if (!name || !email || !password) return res.status(400).json({ error: 'Missing fields' });
+app.post('/api/auth/signup', authLimiter, async (req, res) => {
+  const invalid = validateCredentials(req.body, { signup: true });
+  if (invalid) return res.status(400).json({ error: invalid });
+  const { name, password } = req.body;
+  const email = req.body.email.trim();
 
   await db.read();
   const existing = db.data.users.find(u => u.email.toLowerCase() === email.toLowerCase());
@@ -54,16 +61,16 @@ app.post('/api/auth/signup', async (req, res) => {
   res.json({ token, user: { id: user.id, name: user.name, email: user.email } });
 });
 
-app.post('/api/auth/login', async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) return res.status(400).json({ error: 'Missing credentials' });
+app.post('/api/auth/login', authLimiter, async (req, res) => {
+  const invalid = validateCredentials(req.body);
+  if (invalid) return res.status(400).json({ error: invalid });
+  const { password } = req.body;
+  const email = req.body.email.trim();
 
   await db.read();
   const user = db.data.users.find(u => u.email.toLowerCase() === email.toLowerCase());
-  if (!user) return res.status(401).json({ error: 'Invalid credentials' });
-
-  const ok = await bcrypt.compare(password, user.passwordHash);
-  if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
+  const ok = await bcrypt.compare(password, user ? user.passwordHash : DUMMY_HASH);
+  if (!user || !ok) return res.status(401).json({ error: 'Invalid credentials' });
 
   const token = jwt.sign({ id: user.id, email: user.email, name: user.name }, JWT_SECRET, { expiresIn: '7d' });
   res.json({ token, user: { id: user.id, name: user.name, email: user.email } });
@@ -76,8 +83,9 @@ app.get('/api/posts', auth, async (req, res) => {
 });
 
 app.post('/api/posts', auth, async (req, res) => {
+  const invalid = validatePostFields(req.body);
+  if (invalid) return res.status(400).json({ error: invalid });
   const { title, platform, scheduleDate, status } = req.body;
-  if (!title || !platform) return res.status(400).json({ error: 'Title and platform required' });
 
   await db.read();
   const post = {
@@ -95,6 +103,8 @@ app.post('/api/posts', auth, async (req, res) => {
 });
 
 app.patch('/api/posts/:id', auth, async (req, res) => {
+  const invalid = validatePostFields(req.body, { partial: true });
+  if (invalid) return res.status(400).json({ error: invalid });
   await db.read();
   const post = db.data.posts.find(p => p.id === req.params.id && p.userId === req.user.id);
   if (!post) return res.status(404).json({ error: 'Post not found' });

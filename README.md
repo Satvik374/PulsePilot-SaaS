@@ -23,7 +23,7 @@ npm start                # open http://localhost:3000
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `JWT_SECRET` | `dev_secret_change_me` | Signs login tokens. Set a real secret before any shared or public run. |
+| `JWT_SECRET` | *(required, 32+ chars)* | Signs login tokens. The server refuses to start with a missing, known or short secret. Generate one with `openssl rand -hex 32`. Local-only dev may set `ALLOW_INSECURE_DEV_SECRET=true` (never in production). |
 | `PORT` | `3000` | Port the server listens on. |
 
 ## API
@@ -68,3 +68,9 @@ package.json      dependencies and the start script
 ## License
 
 MIT.
+
+## Security notes
+
+- Login/signup are rate-limited (20 attempts / 15 min per IP); passwords need 8+ characters.
+- CORS is same-origin only unless `CORS_ORIGINS` lists explicit origins.
+- Post `status` must be `Draft`, `Scheduled` or `Published`; request bodies are size-capped.
